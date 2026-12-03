@@ -158,67 +158,68 @@ Approach:
 
 */
 int n;
-vector<int>c1,c2,c3;
-vector<int>deg,path;
-void dfs(int curr,int par,vector<vector<int>>&adj){
-    path.pb(curr);
-    for(auto x:adj[curr]){
-        if(x!=par){
-            dfs(x,curr,adj);
+vector<ll>t_i(int n){
+    vector<ll>c(n);
+    for(auto &i:c) cin>>i;
+    return c;
+}
+int f_ep(vector<vector<int>>&adj){
+    for(int i = 0 ; i < n ; i++){
+        if(sz(adj[i])==1){
+            return i;
         }
+    }
+    return -1;
+}
+int col(int x,int y){
+    for(int i = 0 ; i < 3 ; i++){
+        if(i!=x && i!=y){
+            return i;
+        }
+    }
+    return -1;
+}
+void dfs(int curr,int par,vector<vector<int>>&adj,vector<int>&color){
+    for(auto x:adj[curr]){
+        if(x==par) continue;
+        color[x]=col(color[curr],color[par]);
+        dfs(x,curr,adj,color);
     }
 }
 void solve() {
     cin>>n;
-    c1.resize(n),c2.resize(n),c3.resize(n),deg.resize(n);
-    for(auto &i:c1) cin>>i;
-    for(auto &i:c2) cin>>i;
-    for(auto &i:c3) cin>>i;
+    vector<vector<ll>>c_cost={t_i(n),t_i(n),t_i(n)};
     vector<vector<int>>adj(n);
+    int max_deg=0;
     for(int i = 0 ; i < n-1 ; i++){
         int u,v; cin>>u>>v;
         u--,v--;
         adj[u].pb(v);
         adj[v].pb(u);
-        deg[u]++,deg[v]++;
-        if(deg[u]>2||deg[v]>2){
+        max_deg=max(max_deg,(int)sz(adj[u]));
+        max_deg=max(max_deg,(int)sz(adj[v]));
+        if(max_deg>2){
             cout<<-1<<endl;
             return;
         }
     }
-    int ep;
-    for(int i = 0 ; i < sz(deg) ; i++){
-        if(deg[i]==1){
-            ep=i;
-            break;
+    int ep=f_ep(adj);
+    pair<ll,vector<int>>ans={LLONG_MAX,vector<int>()};
+    for(int f=0 ; f<=2 ; f++){
+        for(int s = 0 ; s <=2 ; s++){
+            if(f==s) continue;
+            vector<int>color(n);
+            color[ep]=f;
+            color[adj[ep][0]]=s;
+            dfs(adj[ep][0],ep,adj,color);
+            ll cost=0;
+            for(int i = 0 ; i < n ; i++) cost+=c_cost[color[i]][i];
+            ans=min(ans,make_pair(cost,color));
         }
     }
-    dfs(ep,-1,adj);
-    ll ans=LLONG_MAX;
-    vector<int>best(n);
-    for(int i = 1 ; i <= 3 ; i++){
-        for(int j = 1 ; j <= 3 ; j++){
-            if(i==j) continue;
-            int k=6-i-j;
-            vector<int>p={i,j,k};
-            ll c=0;
-            for(int i = 0 ; i < n ; i++){
-                int node=path[i];
-                int col=p[i%3];
-                if(col==1) c+=c1[node];
-                else if(col==2) c+=c2[node];
-                else c+=c3[node];
-            }
-            if(c<ans){
-                ans=c;
-                for(int i = 0 ; i < n ; i++){
-                    best[path[i]]=p[i%3];
-                }
-            }
-        }
-    }
-    cout<<ans<<endl;
-    for(auto x:best) cout<<x<<" ";
+    cout<<ans.first<<endl;
+    for(int i = 0 ; i < n ; i++) cout<<ans.se[i]+1<<" ";
+    cout<<endl;
 }
 int main() {
     ios_base::sync_with_stdio(false);
